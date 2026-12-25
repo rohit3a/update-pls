@@ -94,7 +94,7 @@ Hover a tool and click **⋯** (or right-click it):
 - **Skip in Update all** leaves that tool alone when you press Update all, and leaves it out of the count on the icon. You can still update it on its own. A ⏸ marks skipped tools; click it to include the tool again.
 - **Hide from list** removes a tool you don't care about from the menu (and from Update all). Settings → **Hidden tools** brings it back.
 - **Roll back to …** puts back the version Update pls replaced:
-  - Mac apps come back from the copies kept when they were updated (the last 3 versions by default, set in Settings; in `~/Library/Application Support/Update pls/Backups`), or from the publisher's download of that version. A copy is checked first: same bundle ID and a valid signature. If the swap fails, the current version stays.
+  - Mac apps come back from the copies kept when they were updated if you turn them on (off by default; Settings → **Versions kept per app**; in `~/Library/Application Support/Update pls/Backups`), or from the publisher's download of that version. A copy is checked first: same bundle ID and a valid signature. If the swap fails, the current version stays.
   - npm, bun, pipx and uv tools reinstall that exact version, as do Claude Code and Factory Droid through their own updaters.
   - Once rolled back, the version is read again, and the tool is skipped in Update all so it stays put.
 

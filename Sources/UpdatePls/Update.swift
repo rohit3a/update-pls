@@ -970,7 +970,7 @@ extension Engine {
         """
     }
 
-    /// Keeps only the newest `keep` saved versions of "$AN" in "$SV" (variants of one app share the folder).
+    /// Keeps only the newest `keep` saved versions (0: none) of "$AN" in "$SV" (variants of one app share the folder).
     /// Never through a symlink: not if any folder from $HOME down to "$SV" is one, nor a version folder or app.
     static func macPruneSnippet(keep: Int) -> String {
         svSafeFunction + """
@@ -980,7 +980,7 @@ extension Engine {
           while IFS= read -r d; do
             if [ -n "$d" ] && [ ! -L "$SV/$d" ] && [ -d "$SV/$d/$AN" ] && [ ! -L "$SV/$d/$AN" ]; then
               n=$((n + 1))
-              if [ $n -gt \(max(keep, 1)) ]; then rm -rf "$SV/$d/$AN"; rmdir "$SV/$d" 2>/dev/null || true; fi
+              if [ $n -gt \(max(keep, 0)) ]; then rm -rf "$SV/$d/$AN"; rmdir "$SV/$d" 2>/dev/null || true; fi
             fi
           done < <(ls -1t "$SV")
         fi
@@ -1107,10 +1107,9 @@ extension Engine {
         { script, timeout, onOutput in await Runner.run(item.machine, os: .mac, script: script, timeout: timeout, onOutput: onOutput) }
     }
 
-    /// How many replaced versions of each app are kept for rollback (Settings).
+    /// How many replaced versions of each app are kept for rollback (Settings). 0, the default, keeps none.
     static var keepVersions: Int {
-        let n = UserDefaults.standard.integer(forKey: "keepVersions")
-        return n > 0 ? n : 3
+        max(0, UserDefaults.standard.integer(forKey: "keepVersions"))
     }
 
     /// Asks an open app to quit: through AppKit on this Mac, through AppleScript elsewhere.
@@ -1166,9 +1165,11 @@ extension Engine {
         }
         let saved = savedPath(item)
         /// Clean-up and reopening always run to the end, even for a cancelled job. A copy made before quitting is
-        /// filed only while holding the backups lock; without it, only the download is removed.
+        /// filed only while holding the backups lock; without it, only the download is removed. With backups off,
+        /// the whole stage goes, that copy included.
         func discard(force: Bool = false) async {
-            var script = macDiscardScript(app: app, bundleID: bid, stage: stage, saved: saved, force: force)
+            var script = keep > 0 ? macDiscardScript(app: app, bundleID: bid, stage: stage, saved: saved, force: force)
+                : "rm -rf \"$HOME/\"\(Shell.q(stage))\n"
             var lock: ItemLock?
             if item.machine.isLocal {
                 if case let .success(l) = await ItemLock.take(ItemLock.backupsKey, waitingUpTo: 120) { lock = l }
