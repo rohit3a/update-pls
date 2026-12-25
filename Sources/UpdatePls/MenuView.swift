@@ -585,7 +585,7 @@ struct ItemRow: View {
 
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
-    @AppStorage("keepVersions") private var keepVersions = 3
+    @AppStorage("keepVersions") private var keepVersions = 0
 
     var body: some View {
         Form {
@@ -660,9 +660,9 @@ struct SettingsView: View {
             }
             Section("Rollback Backups") {
                 Picker("Versions kept per app", selection: $keepVersions) {
-                    ForEach([1, 2, 3, 5], id: \.self) { Text("\($0)").tag($0) }
+                    ForEach([0, 1, 2, 3, 5], id: \.self) { Text($0 == 0 ? "Off" : "\($0)").tag($0) }
                 }
-                .help("How many replaced versions of each app stay on disk so you can switch back without a download")
+                .help("How many replaced versions of each app stay on disk so you can switch back without a download. Off keeps none.")
                 HStack {
                     Text("Storage used")
                     Spacer()

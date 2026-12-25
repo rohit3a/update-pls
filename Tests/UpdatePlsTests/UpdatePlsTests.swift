@@ -4,6 +4,8 @@ import XCTest
 final class UpdatePlsTests: XCTestCase {
     /// Tests log to a throwaway folder, never to the real ~/Library/Logs/Update pls.
     override class func setUp() {
+        // The tests of rolling back need saved copies, which are off by default.
+        UserDefaults.standard.register(defaults: ["keepVersions": 3])
         super.setUp()
         Log.dir = FileManager.default.temporaryDirectory.appendingPathComponent("up-tests-log-\(UUID().uuidString)")
     }
@@ -330,6 +332,23 @@ final class UpdatePlsTests: XCTestCase {
         XCTAssertFalse(o.ok)
         XCTAssertEqual(o.message, "No saved copy of T 0.9 on this machine")
         XCTAssertEqual(sandbox.version(sandbox.app), "2")
+    }
+
+    /// Backups are off unless turned on: no copy is left, not even earlier ones of that app or the one made before quitting.
+    func testNoBackupsAreKeptWhenTurnedOff() async throws {
+        let sandbox = try Sandbox()
+        try sandbox.makeApp(at: sandbox.app, version: "1")
+        var item = sandbox.item(installed: "1")
+        let saved = sandbox.home.appendingPathComponent(Engine.savedPath(item))
+        try sandbox.makeApp(at: saved.appendingPathComponent("0.9/T.app"), version: "0.9")
+        let zip = try sandbox.zippedApp(version: "2")
+        item.latest = LatestInfo(version: "2", url: zip.absoluteString)
+        let o = await Engine.installMacApp(item, version: "2", from: .download(item.latest!), exact: false, relaunch: false, Reporter(),
+                                           trust: false, keep: 0, run: sandbox.runner)
+        XCTAssertTrue(o.ok, o.message + "\n" + o.output)
+        XCTAssertEqual(sandbox.version(sandbox.app), "2")
+        for v in ["0.9", "1"] { XCTAssertFalse(FileManager.default.fileExists(atPath: saved.appendingPathComponent(v).path), "\(v) is gone") }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sandbox.home.appendingPathComponent(Engine.stagingPath(item)).path))
     }
 
     /// Only the newest `keep` replaced versions stay on disk.
